@@ -39,6 +39,18 @@ pnpm -r test        # Vitest across every package
   than mocking AWS. Anything touching the player pool must keep the ordering-invariant test green.
 - Keep changes **small and focused**. One concern per PR is easier to review than a sweeping change.
 
+## Screenshots on PRs
+
+A PR that touches the app gets one comment with before and after images of the screens it changes. They
+come from `apps/web/screenshots/`: made-up teams played through the real engine, at a frozen time, with no
+server and no AWS. Two things to keep up by hand:
+
+- a new screen needs a line in `screens.capture.ts`
+- a new API request needs an answer there, or the capture fails and names it
+
+To capture locally: `pnpm --filter @opendraft/web screenshots`. The images land in
+`apps/web/test-results/screens/`.
+
 ## Pull request workflow
 
 1. **Fork** the repo and create a branch off `main` (`feat/…`, `fix/…`, `docs/…`).
