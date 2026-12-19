@@ -1,0 +1,63 @@
+# The look of every diagram. Start each one with ...@style and give every shape one of these classes.
+...@colors
+
+style.fill: transparent
+***.style.font-color: ${text}
+(*** -> ***)[*].style: {
+  stroke: ${line}
+  font-color: ${text}
+}
+
+classes: {
+  person: {
+    shape: person
+    width: 64
+    height: 56
+    style: {
+      fill: ${person}
+      stroke: ${person-line}
+    }
+  }
+  # An app, a site, a command, a process: something that runs
+  service: {
+    style: {
+      fill: ${service}
+      stroke: ${service-line}
+      border-radius: 8
+    }
+  }
+  # A database, a bucket, files on disk: something that keeps data
+  store: {
+    shape: cylinder
+    style: {
+      fill: ${store}
+      stroke: ${store-line}
+    }
+  }
+  queue: {
+    shape: queue
+    style: {
+      fill: ${queue}
+      stroke: ${queue-line}
+    }
+  }
+  # Anything the project doesn't own
+  external: {
+    style: {
+      fill: ${external}
+      stroke: ${external-line}
+      stroke-dash: 4
+    }
+  }
+  # A box around shapes that live in the same place
+  group: {
+    label.near: top-left
+    style: {
+      fill: transparent
+      stroke: ${group-line}
+      stroke-dash: 3
+      border-radius: 12
+      font-size: 18
+    }
+  }
+}

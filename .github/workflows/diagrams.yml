@@ -1,0 +1,17 @@
+name: diagrams
+
+# On every PR, not only those that touch a diagram, so it can be a required check.
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  diagrams:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/ci/diagrams.sh check

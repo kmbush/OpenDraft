@@ -1,0 +1,28 @@
+# What runs, what keeps data, and where each lives.
+# How players get into the S3 buckets is in player-pool.d2.
+...@style
+direction: down
+
+people: "Commissioner, members" {class: person}
+app: "Web app\nadmin, station, board" {class: service}
+aws: "AWS" {
+  class: group
+  cdn: "CloudFront" {class: service}
+  api: "API Gateway\nWebSocket and HTTP" {class: service}
+  lambda: "Lambdas\napply the draft rules" {class: service}
+  timer: "EventBridge Scheduler\nbackup clock" {class: service}
+  files: "Site, player pools\ntwo private S3 buckets" {class: store}
+  db: "DynamoDB\ndrafts, picks, connections" {class: store}
+  secrets: "Parameter Store\npasscode hash, signing key" {class: store}
+
+  cdn -> files: reads
+  api -> lambda: "picks in, updates out"
+  lambda -> files: "reads pool"
+  lambda -> db: "reads, writes"
+  lambda -> timer: "sets, is called by"
+  lambda -> secrets: reads
+}
+
+people -> app: "use in a browser"
+app -> aws.cdn: "site, pool"
+app -> aws.api: "live draft, setup"

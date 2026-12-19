@@ -1,0 +1,12 @@
+# The project, who uses it, and what it depends on outside itself.
+...@style
+direction: right
+
+commissioner: "Commissioner" {class: person}
+members: "League members" {class: person}
+project: "OpenDraft\nin-person draft tool" {class: service}
+sleeper: "Sleeper\npublic NFL player list" {class: external}
+
+commissioner -> project: "sets up, runs the draft"
+members -> project: "pick, watch the board"
+project -> sleeper: "fetches players"
