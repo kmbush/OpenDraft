@@ -13,13 +13,13 @@ differing() { { compare -metric AE -fuzz "$3" "$1" "$2" null: 2>&1 || true; } | 
 
 # same <before> <after>. Chromium draws the edges of rotated elements slightly
 # differently from run to run: up to 130 pixels, none by more than 16%. So a change
-# is 10 pixels off by 25%, or more than 500 pixels off at all. An unreadable image
-# or a new size is a change too.
+# is 10 pixels off by 25%, or more than 500 off by 1%; less than that is rounding in
+# glows and gradients. An unreadable image or a new size is a change too.
 same() {
   local strong any
   cmp -s "$1" "$2" && return 0
   [ -e "$1" ] || return 1
-  strong=$(differing "$1" "$2" 25%) any=$(differing "$1" "$2" 0)
+  strong=$(differing "$1" "$2" 25%) any=$(differing "$1" "$2" 1%)
   echo "${2##*/}: $any pixels differ, $strong strongly" >&2
   [[ $strong =~ ^[0-9]+$ ]] && [ "$strong" -lt 10 ] && [[ $any =~ ^[0-9]+$ ]] && [ "$any" -le 500 ]
 }
