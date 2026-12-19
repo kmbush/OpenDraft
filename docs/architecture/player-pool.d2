@@ -1,0 +1,14 @@
+# Where the player list comes from, and where it is kept.
+...@style
+direction: right
+
+sleeper: "Sleeper\nplayer list" {class: external}
+publish: "Publish command\nremoves rankings" {class: service}
+pool: "Player pool\none S3 file per date" {class: store}
+cache: "Browser cache\nsurvives lost wifi" {class: store}
+lambda: "Lambdas\nauto-pick a player" {class: service}
+
+sleeper -> publish: "read by"
+publish -> pool: adds
+pool -> cache: "loaded by"
+pool -> lambda: "read by"

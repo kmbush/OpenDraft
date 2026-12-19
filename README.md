@@ -66,6 +66,16 @@ DynamoDB · S3 + CloudFront · Terraform. Player pool sourced from the public Sl
 offline use. The draft engine is a pure TypeScript state machine shared verbatim by the server authority and
 the browser.
 
+## How it fits together
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture/containers-dark.svg">
+  <img alt="In a browser, the web app loads the site and the player pool through CloudFront from two private S3 buckets, and uses API Gateway for the live draft and setup. API Gateway calls the Lambdas, which apply the draft rules, read and write DynamoDB, read the player pool, read the passcode hash and signing key from Parameter Store, and set a backup clock in EventBridge Scheduler that calls them back." src="docs/architecture/containers.svg">
+</picture>
+
+More pictures, and the reasons behind them, are in
+[`docs/DESIGN.md`](docs/DESIGN.md#2-architecture-at-a-glance).
+
 ## Local dev quickstart (no AWS)
 
 A local harness runs the whole draft on `localhost` with in-memory adapters — timer auto-picks and all.

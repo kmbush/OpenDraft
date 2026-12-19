@@ -51,48 +51,38 @@ Three logical planes with clean boundaries:
 | Plane | Responsibility | Where it lives |
 |---|---|---|
 | **Transactional draft state** | Draft settings, teams, pick log, on-the-clock pointer, timer deadline | DynamoDB (single table) |
-| **Player pool snapshot** | The ~6k-player NFL pool, cached for offline use, ranking fields stripped | S3 object + client-side IndexedDB cache |
+| **Player pool snapshot** | The NFL players worth drafting, cached for offline use, ranking fields stripped | S3 object + client-side IndexedDB cache |
 | **Static frontend** | Station / board / admin UI (one React bundle) | S3 + CloudFront |
 
 Compute is **AWS Lambda** behind **two API Gateway APIs**: a **WebSocket API** (live draft sync) and an
-**HTTP API** (setup CRUD, pool fetch). The **draft engine** is a pure, transport-agnostic TypeScript module
+**HTTP API** (setup CRUD). The **draft engine** is a pure, transport-agnostic TypeScript module
 shared between the Lambda authority and the browser.
 
-### 2.1 System boundary diagram
+### 2.1 System diagrams
 
-```mermaid
-flowchart TB
-    subgraph Venue["Draft venue (in-person, flaky wifi)"]
-        ST["Player stations<br/>(laptops)"]
-        BD["Draft board<br/>(TV / big screen)"]
-        AD["Admin device<br/>(passcode)"]
-    end
+Who uses it, and what it depends on:
 
-    subgraph AWS["AWS (self-hosted, single league)"]
-        CF["CloudFront + S3<br/>static web app + player-pool snapshot"]
-        WS["API Gateway<br/>WebSocket API"]
-        HTTP["API Gateway<br/>HTTP API (REST)"]
-        LAM["Lambda<br/>(draft engine authority)"]
-        DDB[("DynamoDB<br/>single table")]
-        POOL[("S3<br/>pool snapshots")]
-        SSM["SSM Param Store<br/>(admin passcode hash, secrets)"]
-    end
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="architecture/context-dark.svg">
+  <img alt="The commissioner sets up and runs the draft in OpenDraft, and league members pick and watch the board. OpenDraft fetches players from Sleeper's public NFL player list." src="architecture/context.svg">
+</picture>
 
-    subgraph Ext["External"]
-        SLP["Sleeper public API<br/>/v1/players/nfl"]
-    end
+What runs, and what keeps data:
 
-    ST & BD & AD -->|HTTPS load app| CF
-    ST & BD & AD <-->|WSS live sync| WS
-    ST & AD -->|HTTPS setup/CRUD| HTTP
-    WS --> LAM
-    HTTP --> LAM
-    LAM <--> DDB
-    LAM --> SSM
-    CF --> POOL
-    LAM -. daily snapshot job .-> SLP
-    SLP -. cached to .-> POOL
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="architecture/containers-dark.svg">
+  <img alt="In a browser, the web app loads the site and the player pool through CloudFront from two private S3 buckets, and uses API Gateway for the live draft and setup. API Gateway calls the Lambdas, which apply the draft rules, read and write DynamoDB, read the player pool, read the passcode hash and signing key from Parameter Store, and set a backup clock in EventBridge Scheduler that calls them back." src="architecture/containers.svg">
+</picture>
+
+Where players come from:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="architecture/player-pool-dark.svg">
+  <img alt="A publish command reads Sleeper's player list, removes rankings and adds one file per date to S3. Browsers load and cache it, so it survives lost wifi, and the Lambdas read it to auto-pick a player." src="architecture/player-pool.svg">
+</picture>
+
+These are drawn from the `.d2` files in `docs/architecture/`. After changing one, run
+`scripts/ci/diagrams.sh render`; CI fails if a picture doesn't match its source.
 
 ### 2.2 Component-relationship diagram
 
@@ -245,8 +235,9 @@ scoping is baked into the partition key from day one (§10) so multi-tenant is a
 ### AD-5 — Player data source: Sleeper snapshot → S3, client caches locally
 
 **Chosen:** source the pool from Sleeper's `GET https://api.sleeper.app/v1/players/nfl` via a **daily
-snapshot job** that writes a normalized, **ranking-stripped** JSON object to S3. Clients load the snapshot
-once (via CloudFront) and cache it in **IndexedDB** so the live draft runs even if venue wifi dies.
+snapshot job** (today a command run by hand, §6.2) that writes a normalized, **ranking-stripped** JSON
+object to S3. Clients load the snapshot once (via CloudFront) and cache it in **IndexedDB** so the live
+draft runs even if venue wifi dies.
 
 **Rejected:** live per-request calls to Sleeper (violates their "once per day at most" guidance; fails
 offline); a hand-maintained bundled dataset as the *primary* source.
@@ -339,7 +330,8 @@ earns its place only when we need *programmatic, unattended* PDFs (e.g. the SaaS
 
 **Chosen:** per-league theme (primary/secondary/accent colors, logo, league name, optional font) stored in
 DynamoDB `META`; injected at load as **CSS custom properties**; Tailwind v4's CSS-first tokens read those
-variables. Logo uploaded to S3, served via CloudFront. No rebuild required to re-theme.
+variables. The logo is a URL, or a small image stored inline in `META`; moving it to S3 is deferred. No
+rebuild required to re-theme.
 
 **Rejected:** compile-time theme baked into the bundle; per-league bundle builds.
 
@@ -378,7 +370,7 @@ one** — today there is one `leagueId`; multi-tenant simply stops hard-coding i
 
 | Entity | PK | SK | Key attributes |
 |---|---|---|---|
-| League / config | `LEAGUE#<leagueId>` | `META` | name, theme{colors, logoKey, font}, passcodeHash ref, createdAt |
+| League / config | `LEAGUE#<leagueId>` | `META` | name, theme{colors, logo, font}, createdAt |
 | Draft | `LEAGUE#<leagueId>` | `DRAFT#<draftId>` | settings{teams, rosterFormat, **positionMax{QB,RB,WR,TE,K,DEF,…}**, rounds, mode:snake\|linear, timerSec, waitingSec}, status, order[], pointer{overallPick}, poolSnapshotId, **version** |
 | Team | `LEAGUE#<leagueId>` | `DRAFT#<draftId>#TEAM#<slot>` | name, ownerLabel, slot |
 | Pick (append-only) | `LEAGUE#<leagueId>` | `DRAFT#<draftId>#PICK#<overall:04d>` | round, pickInRound, teamSlot, playerId, madeAt |
@@ -603,7 +595,7 @@ sequenceDiagram
 
 - **Theme tokens** (colors, logo, league name, font) live in DynamoDB `META`, injected as CSS variables at
   load; Tailwind v4 tokens consume them. Re-theme = data change, no rebuild (AD-10).
-- **Logo** uploaded to a private S3 prefix, served via CloudFront (OAC).
+- **Logo** is a URL, or a small image stored inline in `META` (S3 upload deferred).
 - **PDF export** (AD-9): `/export` print-styled route → browser Save-as-PDF for MVP; `@react-pdf/renderer`
   as the fidelity upgrade. Both client-side, both theme-aware.
 
@@ -614,7 +606,8 @@ sequenceDiagram
 - **Players:** no auth by design.
 - **Admin:** shared passcode → Argon2/bcrypt hash in **SSM Parameter Store** → short-lived HMAC session
   token on admin actions (AD-8). Server validates every admin event regardless of client gating.
-- **Transport:** HTTPS/WSS only via CloudFront + ACM; no plaintext.
+- **Transport:** HTTPS/WSS only: CloudFront for the site and pool, API Gateway called directly for the two
+  APIs. No plaintext.
 - **Least privilege:** each Lambda gets a scoped IAM role (its table, its S3 prefix, its SSM params). No
   wildcard roles.
 - **Buckets private:** S3 reachable only through CloudFront OAC; no public bucket.
