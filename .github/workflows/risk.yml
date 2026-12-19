@@ -1,0 +1,39 @@
+name: risk
+
+# Not on label events: a label the maintainer changes by hand stays until the next push or edit.
+# pull_request_target: this file, the script and the path list all come from the base branch, so a
+# PR can't change how it is labeled. The PR's commits are only read by git diff: never check them
+# out or run anything from them here.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: write # the risk/* label and its comment
+
+concurrency:
+  group: risk-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  risk:
+    # Not on PRs from forks: the maintainer always approves those, and the write token stays away from them.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - run: git fetch -q origin "pull/$PR_NUMBER/head"
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+      - run: scripts/ci/risk.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}

@@ -5,5 +5,15 @@ coverage/
 test-results/
 .DS_Store
 
+# Deployment values: this repo is public
+.env
+.env.*
+!.env.example
+*.tfvars
+
 # Local exports / generated artifacts
 opendraft-overview.pdf
+
+# Local agent settings
+CLAUDE.local.md
+.claude/settings.local.json

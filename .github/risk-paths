@@ -1,0 +1,56 @@
+# Risk of a PR, by path. Read by scripts/ci/risk.sh, which explains the format.
+
+# Instructions agents follow, CI, hooks
+high .github/**
+high .claude/**
+high **/CLAUDE.md
+high **/AGENTS.md
+high **/REVIEW.md
+high CONVENTIONS.md
+high **/*.sh
+high **/.*
+high *.yaml
+high *.yml
+
+# Dependencies
+high **/package.json
+high **/Cargo.toml
+high **/*lock.json
+high **/*lock.yaml
+high **/yarn.lock
+high **/pyproject.toml
+high **/uv.lock
+high **/Dockerfile*
+high **/Cargo.lock
+
+# Draft rules, and what is shared by the site, the server and saved drafts
+high services/engine/src/**
+high packages/shared/src/**
+
+# The server: admin sign-in, the version check, saved data, live updates, timers
+high services/api/src/**
+
+# The live half of each screen: connection, mirrored draft, clock, cached pool
+high apps/web/src/net.ts
+high apps/web/src/store/**
+high apps/web/src/lib/clock.ts
+high apps/web/src/lib/idb.ts
+high apps/web/src/hooks/useTimerNudge.ts
+high apps/web/src/hooks/useDeadlineClock.ts
+high apps/web/src/hooks/usePool.ts
+
+# Keeps rankings out of the pool, and writes to the live one
+high services/pool/src/build.ts
+high services/pool/src/publish-snapshot.ts
+
+# Hosting, and the commands run against it
+high infra/**
+high docs/RUNBOOK.md
+
+low  **/README.md
+low  docs/worklog/**
+low  docs/architecture/**
+low  docs/BACKLOG.md
+
+test apps/web/src/**/*.test.ts
+test services/pool/src/**/*.test.ts

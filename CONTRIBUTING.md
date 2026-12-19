@@ -38,6 +38,8 @@ pnpm -r test        # Vitest across every package
 - **Add tests** for behavior changes. The draft engine is pure and deterministic — test it directly rather
   than mocking AWS. Anything touching the player pool must keep the ordering-invariant test green.
 - Keep changes **small and focused**. One concern per PR is easier to review than a sweeping change.
+- **Nothing private in the diff**: no secrets, account IDs, domains, personal deployment config, or names
+  of real leagues and their members.
 
 ## Screenshots on PRs
 
@@ -53,12 +55,17 @@ To capture locally: `pnpm --filter @opendraft/web screenshots`. The images land 
 
 ## Pull request workflow
 
-1. **Fork** the repo and create a branch off `main` (`feat/…`, `fix/…`, `docs/…`).
+1. **Fork** the repo and create a branch off `main` (`feat/…`, `fix/…`, `docs/…`). For anything beyond a
+   small fix, start from an issue that says what is wrong and when it is done.
 2. Make your change; keep commits [conventional-commit-ish](CONVENTIONS.md#9-git--commits)
    (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`, `infra:`).
 3. Ensure the three commands above pass locally.
 4. Open a PR against `main` with a clear description of **what** changed and **why**. Reference the DESIGN
-   decision (`AD-n`) or issue it addresses when relevant.
+   decision (`AD-n`) or issue it addresses when relevant. No AI trailers in commits or the PR.
+
+CI labels each PR with its size and its risk, except PRs from forks. Over 1,000 reviewable lines fails
+the size check for everyone. `.github/risk-paths` holds the paths behind the risk label, and
+[`REVIEW.md`](REVIEW.md) the review rules. The maintainer merges.
 
 ## Reporting bugs & requesting features
 

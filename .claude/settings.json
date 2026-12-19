@@ -1,0 +1,25 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(gh pr merge:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push --force:*)",
+      "Bash(git push origin main:*)",
+      "Bash(terraform apply:*)",
+      "Bash(terraform destroy:*)",
+      "Bash(terraform -chdir=infra apply:*)",
+      "Bash(terraform -chdir=infra destroy:*)",
+      "Bash(pnpm --filter @opendraft/pool publish:snapshot:*)",
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./apps/web/.env)",
+      "Read(./apps/web/.env.local)",
+      "Read(./apps/web/.env.production)",
+      "Read(./infra/*.tfstate)",
+      "Read(./infra/*.tfstate.*)",
+      "Read(./infra/*.tfvars)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)"
+    ]
+  }
+}
